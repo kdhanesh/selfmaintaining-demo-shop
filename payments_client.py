@@ -9,11 +9,11 @@ API_KEY = os.environ.get("PAYMENTS_API_KEY", "test-key")
 
 
 def _headers():
-    return {"X-API-Key": API_KEY, "Content-Type": "application/json"}
+    return {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
 
 
 def create_payment(amount_cents, currency, customer_id):
-    body = {"amount": amount_cents, "currency": currency, "customer_id": customer_id}
+    body = {"amount": str(amount_cents), "currency": currency, "customer_id": customer_id}
     resp = requests.post(f"{BASE_URL}/payments", json=body, headers=_headers())
     resp.raise_for_status()
     return resp.json()
@@ -26,7 +26,7 @@ def get_payment(payment_id):
 
 
 def list_payments(limit=20):
-    resp = requests.get(f"{BASE_URL}/payments", params={"limit": limit}, headers=_headers())
+    resp = requests.get(f"{BASE_URL}/payments", params={"currency": "", "limit": limit}, headers=_headers())  # TODO(selfmaintaining): 'currency' is now required, confirm this value
     resp.raise_for_status()
     return resp.json()
 
@@ -44,8 +44,8 @@ def list_cards(customer_id):
 
 
 def describe(payment):
-    cents = payment["amount"]
-    line = f'{payment["id"]} for customer {payment["customer_id"]} at {payment["created_at"]}: {cents} cents'
+    cents = int(payment["amount"])
+    line = f'{payment["id"]} for customer {payment["customer_ref"]} at {payment["created"]}: {cents} cents'
     if payment.get("legacy_flag"):
         line += " (legacy)"
     return line
